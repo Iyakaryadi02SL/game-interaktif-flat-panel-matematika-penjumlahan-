@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<title>Game Tembak Zombie Matematika</title>
+<style>
+  body {
+    margin: 0;
+    font-family: Arial, sans-serif;
+    background: url('https://images.unsplash.com/photo-1572276596236-56ffce3be558?auto=format&fit=crop&w=1350&q=80') no-repeat center center fixed;
+    background-size: cover;
+    overflow: hidden;
+  }
+  #gameContainer {
+    position: relative;
+    width: 100vw;
+    height: 100vh;
+    overflow: hidden;
+  }
+  .zombie {
+    position: absolute;
+    width: 80px;
+    height: 80px;
+    background: green;
+    color: white;
+    font-weight: bold;
+    text-align: center;
+    line-height: 80px;
+    border-radius: 10px;
+    cursor: pointer;
+    user-select: none;
+    animation: moveZombie linear;
+  }
+  @keyframes moveZombie {
+    0% { top: -100px; }
+    100% { top: 100vh; }
+  }
+  #hud {
+    position: absolute;
+    top: 10px;
+    left: 10px;
+    color: white;
+    font-size: 20px;
+    z-index: 1000;
+  }
+  button {
+    font-size: 16px;
+    margin: 5px;
+  }
+</style>
+</head>
+<body>
+<div id="gameContainer"></div>
+<div id="hud">
+  Nyawa: <span id="lives">10</span> |
+  Score: <span id="score">0</span> |
+  Level: <span id="level">1</span>
+  <br>
+  <button onclick="startGame()">Mulai</button>
+  <button onclick="pauseGame()">Pause</button>
+  <button onclick="resumeGame()">Lanjut</button>
+  <button onclick="restartGame()">Ulang</button>
+</div>
+
+<script>
+const gameContainer = document.getElementById('gameContainer');
+let lives = 10;
+let score = 0;
+let level = 1;
+let zombies = [];
+let gameInterval;
+let paused = false;
+
+// Fungsi untuk membuat suara tembakan (tanpa file mp3)
+function playShootSound() {
+  const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  const oscillator = audioCtx.createOscillator();
+  oscillator.type = 'square';
+  oscillator.frequency.setValueAtTime(600, audioCtx.currentTime);
+  oscillator.connect(audioCtx.destination);
+  oscillator.start();
+  oscillator.stop(audioCtx.currentTime + 0.1);
+}
+
+// Fungsi membuat zombie
+function spawnZombie() {
+  const zombie = document.createElement('div');
+  zombie.className = 'zombie';
+  
+  // Tentukan angka penjumlahan berdasarkan level
+  let maxNumber;
+  if(level <= 2) maxNumber = 10;
+  else if(level <= 4) maxNumber = 50;
+  else maxNumber = 100;
+
+  const a = Math.floor(Math.random() * maxNumber) + 1;
+  const b = Math.floor(Math.random() * maxNumber) + 1;
+  zombie.dataset.answer = a + b;
+  zombie.innerText = `${a} + ${b}`;
+  
+  zombie.style.left = Math.random() * (window.innerWidth - 80) + 'px';
+  zombie.style.top = '-100px';
+  zombie.style.animationDuration = (5 - Math.min(level, 4)) + 's';
+
+  zombie.onclick = () => {
+    const userAnswer = prompt(`${a} + ${b} = ?`);
+    if(parseInt(userAnswer) === a + b){
+      score++;
+      document.getElementById('score').innerText = score;
+      gameContainer.removeChild(zombie);
+      zombies = zombies.filter(z => z !== zombie);
+      playShootSound();
+      if(score % 10 === 0) levelUp();
+    } else {
+      lives--;
+      document.getElementById('lives').innerText = lives;
+      if(lives <= 0) gameOver();
+    }
+  }
+
+  gameContainer.appendChild(zombie);
+  zombies.push(zombie);
+}
+
+// Fungsi naik level
+function levelUp() {
+  level++;
+  document.getElementById('level').innerText = level;
+}
+
+// Game loop
+function startGame() {
+  paused = false;
+  gameInterval = setInterval(() => {
+    if(!paused){
+      spawnZombie();
+      moveZombies();
+    }
+  }, 1500);
+}
+
+function moveZombies() {
+  zombies.forEach(zombie => {
+    const top = parseFloat(zombie.style.top);
+    if(top >= window.innerHeight - 80){
+      lives--;
+      document.getElementById('lives').innerText = lives;
+      gameContainer.removeChild(zombie);
+      zombies = zombies.filter(z => z !== zombie);
+      if(lives <= 0) gameOver();
+    } else {
+      zombie.style.top = top + 2 + 'px';
+    }
+  });
+}
+
+function pauseGame() {
+  paused = true;
+}
+
+function resumeGame() {
+  paused = false;
+}
+
+function restartGame() {
+  paused = false;
+  lives = 10;
+  score = 0;
+  level = 1;
+  document.getElementById('lives').innerText = lives;
+  document.getElementById('score').innerText = score;
+  document.getElementById('level').innerText = level;
+  zombies.forEach(z => gameContainer.removeChild(z));
+  zombies = [];
+}
+
+function gameOver() {
+  alert('Game Over! Score: ' + score);
+  restartGame();
+}
+</script>
+
+</body>
+</html>
